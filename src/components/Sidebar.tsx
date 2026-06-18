@@ -1,9 +1,10 @@
 import { NavLink } from 'react-router-dom';
-import { Upload, Film, Download } from 'lucide-react';
+import { Upload, Film, Droplets, Download } from 'lucide-react';
 
 const navItems = [
   { to: '/', icon: Upload, label: '上传解码' },
   { to: '/frames', icon: Film, label: '帧浏览' },
+  { to: '/watermark', icon: Droplets, label: '自动水印' },
   { to: '/export', icon: Download, label: '导出对比' },
 ];
 

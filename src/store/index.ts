@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { VideoFileInfo, DecodeProgress, EncodeProgress, DoodleData, Stroke } from '@/types';
+import type { VideoFileInfo, DecodeProgress, EncodeProgress, DoodleData, Stroke, WatermarkConfig, WatermarkProgress } from '@/types';
 
 interface AppState {
   videoInfo: VideoFileInfo | null;
@@ -8,6 +8,8 @@ interface AppState {
   selectedFrameIndex: number | null;
   doodles: Map<number, DoodleData>;
   ffmpegLoaded: boolean;
+  watermarkConfig: WatermarkConfig | null;
+  watermarkProgress: WatermarkProgress;
 
   setVideoInfo: (info: VideoFileInfo | null) => void;
   setDecodeProgress: (progress: DecodeProgress) => void;
@@ -16,6 +18,8 @@ interface AppState {
   setDoodle: (frameIndex: number, doodle: DoodleData) => void;
   removeDoodle: (frameIndex: number) => void;
   setFfmpegLoaded: (loaded: boolean) => void;
+  setWatermarkConfig: (config: WatermarkConfig | null) => void;
+  setWatermarkProgress: (progress: WatermarkProgress) => void;
   reset: () => void;
 }
 
@@ -26,6 +30,8 @@ const initialState = {
   selectedFrameIndex: null as number | null,
   doodles: new Map<number, DoodleData>(),
   ffmpegLoaded: false,
+  watermarkConfig: null as WatermarkConfig | null,
+  watermarkProgress: { current: 0, total: 0, currentFrame: 0, stage: 'calculating' as const } as WatermarkProgress,
 };
 
 export const useStore = create<AppState>((set) => ({
@@ -50,6 +56,9 @@ export const useStore = create<AppState>((set) => ({
       newDoodles.delete(frameIndex);
       return { doodles: newDoodles };
     }),
+
+  setWatermarkConfig: (config) => set({ watermarkConfig: config }),
+  setWatermarkProgress: (progress) => set({ watermarkProgress: progress }),
 
   reset: () => set(initialState),
 }));

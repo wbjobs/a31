@@ -61,3 +61,29 @@ export interface FingerprintResult {
   matchPercentage: number;
   matchPercentageStr: string;
 }
+
+export interface WatermarkConfig {
+  id: string;
+  startFrame: number;
+  endFrame: number;
+  watermarkImage: ArrayBuffer;
+  watermarkWidth: number;
+  watermarkHeight: number;
+  position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'center';
+  baseOpacity: number;
+  createdAt: number;
+}
+
+export interface WatermarkResult {
+  frameIndex: number;
+  avgLuminance: number;
+  adjustedOpacity: number;
+  applied: boolean;
+}
+
+export interface WatermarkProgress {
+  current: number;
+  total: number;
+  currentFrame: number;
+  stage: 'calculating' | 'applying' | 'complete';
+}
