@@ -1,19 +1,22 @@
 import { openDB, type IDBPDatabase } from 'idb';
 import type { VideoFileInfo, VideoFrame, DoodleData } from '@/types';
+import { compressYuv, decompressYuv } from './compression';
 
 const DB_NAME = 'framevandal';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 async function getDB(): Promise<IDBPDatabase> {
   return openDB(DB_NAME, DB_VERSION, {
-    upgrade(db) {
-      if (!db.objectStoreNames.contains('videoFiles')) {
-        db.createObjectStore('videoFiles', { keyPath: 'id' });
-      }
-      if (!db.objectStoreNames.contains('videoFrames')) {
-        const frameStore = db.createObjectStore('videoFrames', { keyPath: 'id' });
-        frameStore.createIndex('videoId', 'videoId');
-        frameStore.createIndex('frameIndex', 'frameIndex');
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) {
+        if (!db.objectStoreNames.contains('videoFiles')) {
+          db.createObjectStore('videoFiles', { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains('videoFrames')) {
+          const frameStore = db.createObjectStore('videoFrames', { keyPath: 'id' });
+          frameStore.createIndex('videoId', 'videoId');
+          frameStore.createIndex('frameIndex', 'frameIndex');
+        }
       }
       if (!db.objectStoreNames.contains('doodleData')) {
         const doodleStore = db.createObjectStore('doodleData', { keyPath: 'id' });
@@ -21,6 +24,29 @@ async function getDB(): Promise<IDBPDatabase> {
       }
     },
   });
+}
+
+function compressFrame(frame: VideoFrame): VideoFrame {
+  const yuvUint8 = new Uint8Array(frame.yuvData);
+  const compressed = compressYuv(yuvUint8);
+  return {
+    ...frame,
+    yuvData: compressed.buffer,
+    isCompressed: true,
+    originalSize: yuvUint8.length,
+    compressedSize: compressed.length,
+  };
+}
+
+function decompressFrame(frame: VideoFrame): VideoFrame {
+  if (!frame.isCompressed) return frame;
+  const compressedUint8 = new Uint8Array(frame.yuvData);
+  const decompressed = decompressYuv(compressedUint8, frame.originalSize);
+  return {
+    ...frame,
+    yuvData: decompressed.buffer,
+    isCompressed: false,
+  };
 }
 
 export async function saveVideoFile(info: VideoFileInfo): Promise<void> {
@@ -35,23 +61,29 @@ export async function getVideoFile(id: string): Promise<VideoFileInfo | undefine
 
 export async function saveFrame(frame: VideoFrame): Promise<void> {
   const db = await getDB();
-  await db.put('videoFrames', frame);
+  const toStore = frame.isCompressed ? frame : compressFrame(frame);
+  await db.put('videoFrames', toStore);
 }
 
 export async function getFrame(id: string): Promise<VideoFrame | undefined> {
   const db = await getDB();
-  return db.get('videoFrames', id);
+  const frame = await db.get('videoFrames', id);
+  if (!frame) return undefined;
+  return decompressFrame(frame);
 }
 
 export async function getAllFrames(videoId: string): Promise<VideoFrame[]> {
   const db = await getDB();
-  return db.getAllFromIndex('videoFrames', 'videoId', videoId);
+  const frames = await db.getAllFromIndex('videoFrames', 'videoId', videoId);
+  return frames.map(f => decompressFrame(f));
 }
 
 export async function getFrameByIndex(videoId: string, frameIndex: number): Promise<VideoFrame | undefined> {
   const db = await getDB();
   const allFrames = await db.getAllFromIndex('videoFrames', 'videoId', videoId);
-  return allFrames.find(f => f.frameIndex === frameIndex);
+  const frame = allFrames.find(f => f.frameIndex === frameIndex);
+  if (!frame) return undefined;
+  return decompressFrame(frame);
 }
 
 export async function saveDoodle(doodle: DoodleData): Promise<void> {

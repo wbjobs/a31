@@ -144,6 +144,7 @@ router.post('/', upload.fields([
 
     const matchCount = maxFrames - diffFrames.length;
     const matchPercentage = maxFrames > 0 ? (matchCount / maxFrames) * 100 : 100;
+    const matchPercentageStr = matchPercentage.toFixed(6);
 
     await fs.unlink(originalFile.path).catch(() => {});
     await fs.unlink(modifiedFile.path).catch(() => {});
@@ -151,10 +152,11 @@ router.post('/', upload.fields([
     res.json({
       success: true,
       data: {
-        original: { fileHash: originalFileHash, frameHashes: originalFrameHashes },
-        modified: { fileHash: modifiedFileHash, frameHashes: modifiedFrameHashes },
-        diffFrames,
+        original: { fileHash: String(originalFileHash), frameHashes: originalFrameHashes.map(String) },
+        modified: { fileHash: String(modifiedFileHash), frameHashes: modifiedFrameHashes.map(String) },
+        diffFrames: diffFrames.map(Number),
         matchPercentage: Math.round(matchPercentage * 100) / 100,
+        matchPercentageStr,
       },
     });
   } catch (error) {

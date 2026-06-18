@@ -19,6 +19,9 @@ export interface VideoFrame {
   yuvData: ArrayBuffer;
   width: number;
   height: number;
+  isCompressed?: boolean;
+  originalSize?: number;
+  compressedSize?: number;
 }
 
 export interface Stroke {
@@ -56,4 +59,5 @@ export interface FingerprintResult {
   modified: { fileHash: string; frameHashes: string[] };
   diffFrames: number[];
   matchPercentage: number;
+  matchPercentageStr: string;
 }
